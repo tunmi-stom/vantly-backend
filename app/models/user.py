@@ -13,5 +13,6 @@ class User(Base):
     hashed_password = Column(String, nullable=False)
     subscription = Column(String, default=Subs.FREE.value)
     
-    # Relationship of Preference
+    # Relationship(s)
     preferences = relationship("Preference", back_populates="user", uselist=False)
+    research_requests = relationship("ResearchRequestModel", back_populates="user")

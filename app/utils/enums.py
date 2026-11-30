@@ -17,3 +17,24 @@ class EnableNotification(Enum):
 class Language(str, Enum):
     # English
     ENG = "en"
+    
+class ResearchDepth(str, Enum):
+    SHALLOW = "shallow"
+    STANDARD = "standard"
+    DEEP = "deep"
+    
+class ExecutionStatus(str, Enum):
+    PENDING = "pending"
+    COMPLETED = "completed"
+    FAILED = "failed"
+    RUNNING = "running"
+    CANCELLED = "cancelled"
+    
+class ExecutionCurrentStage(str, Enum):
+    WAITING = "waiting"
+    PLANNING = "planning"
+    SOURCE_DISCOVERY = "source_discovery"
+    EVIDENCE_ANALYSIS = "evidence_analysis"
+    INSIGHT_SYNTHESIS = "insight_synthesis"
+    REPORT_GENERATION = "report_generation"
+    
