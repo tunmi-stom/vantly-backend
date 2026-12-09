@@ -184,6 +184,10 @@ class ResearchExecutionManager:
                     )
                 ).one()
                 
+                if execution.status != ExecutionStatus.RUNNING.value:
+                    logger.info("Can only execute running executions.")
+                    return
+                
                 # Preserve started_at if it exsits
                 if execution.started_at is None:
                     execution.started_at = datetime.now(timezone.utc)
@@ -224,39 +228,72 @@ class ResearchExecutionManager:
             # ===================================================
             match status:
                 case ExecutionStatus.RUNNING.value:
-                    match current_stage:
-                        case ExecutionCurrentStage.PLANNING.value:
-                            with self.session_factory() as session:
-                                # Get the Research Plan
-                                research_plan: ResearchPlanModel = session.scalars(
-                                    # Statement
-                                    select(ResearchPlanModel).where(
-                                        ResearchPlanModel.research_request_id == research_request_id,
-                                    )
-                                ).one_or_none()
-                                
+                    still_running = True
+                    while still_running:    
+                        match current_stage:
+                            case ExecutionCurrentStage.PLANNING.value:
+                                with self.session_factory() as session:
+                                    # Get the Research Plan
+                                    research_plan: ResearchPlanModel = session.scalars(
+                                        # Statement
+                                        select(ResearchPlanModel).where(
+                                            ResearchPlanModel.research_request_id == research_request_id,
+                                        )
+                                    ).one_or_none()
+                                    
+                                    new_plan_created = False
+                                    
                                 if research_plan is None:
                                     # AI Responses (research_questions, search_queries, research_objective)
                                     ai_response_data = await ai_planning_response()
                                     research_plan = ResearchPlanModel(
                                         research_request_id=research_request_id,
-                                        research_objective=None,
-                                        research_questions=[],
-                                        search_queries=[]
+                                        research_objective=ai_response_data["objective"],
+                                        research_questions=[question for question in ai_response_data["questions"]],
+                                        search_queries=[query for query in ai_response_data["queries"]]
                                     )
                                     
-                                    # Add the object to the Database and commit it
-                                    session.add(research_plan)
+                                    new_plan_created = True
+                                    
+                                with self.session_factory() as session:
+                                    if new_plan_created:
+                                        # Add the object to the Database
+                                        session.add(research_plan)
+                                    
+                                    execution = session.scalars(
+                                        # Statement
+                                        select(ResearchExecution).where(
+                                            ResearchExecution.id == execution_id
+                                        )
+                                    ).one_or_none()
+                                    
+                                    if execution is None:
+                                        logger.critical("Execution not found.")
+                                        raise ValueError(f"Research Execution ID: {execution_id} doesn't exist")
+                                    
+                                    # Then, change the current status to Source discovery
+                                    execution.current_stage = ExecutionCurrentStage.SOURCE_DISCOVERY.value
+                                    # Commit them into the database
                                     session.commit()
                                     
-                        case ExecutionCurrentStage.SOURCE_DISCOVERY.value:
-                            pass
-                        case ExecutionCurrentStage.EVIDENCE_ANALYSIS.value:
-                            pass
-                        case ExecutionCurrentStage.INSIGHT_SYNTHESIS.value:
-                            pass
-                        case ExecutionCurrentStage.REPORT_GENERATION.value:
-                            pass
+                                    current_stage = execution.current_stage
+                                            
+                                logger.info("Advanced execution stage of id: %s to Source discovery.", execution_id)
+                                        
+                            case ExecutionCurrentStage.SOURCE_DISCOVERY.value:
+                                pass
+                                # logger.info("Advanced execution stage of id: %s to Evidence Analysis.", execution_id)
+                            case ExecutionCurrentStage.EVIDENCE_ANALYSIS.value:
+                                pass
+                                # logger.info("Switched execution stage of id: %s to Insight Synthesis.", execution_id)
+                            case ExecutionCurrentStage.INSIGHT_SYNTHESIS.value:
+                                pass
+                                # logger.info("Switched execution stage of id: %s to Report Generation.", execution_id)
+                            case ExecutionCurrentStage.REPORT_GENERATION.value:
+                                pass
+                                # logger.info("Execution status of id: %s is done.", execution_id)
+                                # # Set the still_running to False
+                                # still_running = False
                 case _:
                     logger.info("Execution cannot start if execution status isn't running.")
                 
