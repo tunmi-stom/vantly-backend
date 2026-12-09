@@ -25,13 +25,13 @@ class ResearchDepth(str, Enum):
     
 class ExecutionStatus(str, Enum):
     PENDING = "pending"
+    WAITING = "waiting"
+    RUNNING = "running"
     COMPLETED = "completed"
     FAILED = "failed"
-    RUNNING = "running"
     CANCELLED = "cancelled"
     
 class ExecutionCurrentStage(str, Enum):
-    WAITING = "waiting"
     PLANNING = "planning"
     SOURCE_DISCOVERY = "source_discovery"
     EVIDENCE_ANALYSIS = "evidence_analysis"

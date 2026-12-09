@@ -19,6 +19,14 @@ class ResearchExecution(Base):
         CheckConstraint(
             f"current_stage IS NULL OR current_stage IN {tuple([current_stage.value for current_stage in ExecutionCurrentStage])}",
             name="current_stage_values_constraint"
+        ),
+        CheckConstraint(
+            "0 <= retry_count <= 3",
+            name="retry_count_constraint"
+        ),
+        CheckConstraint(
+            "notification_interval > 0",
+            name="notification_interval_constraint"
         )
     )
     
